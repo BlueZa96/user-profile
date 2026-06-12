@@ -5,7 +5,7 @@ let age = null;
 let subscription = null;
 let lastLogin = null;
 let bonus = null;
-let isHaveError = false;
+let hasError = false;
 
 const subscriptionAcceptList = [
     'free',
@@ -13,31 +13,19 @@ const subscriptionAcceptList = [
     'premium'
 ]
 
-function validateAge(age){
-    if(typeof age !== 'number' || age <= 0 || !age){
-        console.log('Ошибка проверки возраста, убедитесь в корректности ввода');
-        isHaveError = true;
-    }
+function validateString(str){
+    return String(str).trim().length > 2;
 }
 
-const validateName = function(name){
-    if(!name){
-        console.log('Ошибка проверки имени, убедитесь в корректности ввода');
-        isHaveError = true;
-    }
+function validateNumber(number){
+    return Number.isFinite(Number(number));
 }
 
 const validateSubscription = (subscriptionId) => {
-    console.log(subscriptionId);
-    if(subscriptionId < 0 || subscriptionId > subscriptionAcceptList.length || !subscriptionId){
-        console.log('Ошибка проверки подписки, свяжитесь с тех поддержкой для решения вопроса');
-        isHaveError = true;
-    }
+    return subscriptionId && subscriptionId >= 1 && subscriptionId <= subscriptionAcceptList.length && validateNumber(subscriptionId);
 }
 
-const getTimeOfDay = () => {
-    const hours = lastLogin.getHours();
-    
+const getTimeOfDay = (hours) => {
     if(hours >= 5 && hours <= 11){
         return 'Утро';
     }
@@ -72,15 +60,19 @@ function displayAge(){
     let ageResultString = `Вам ${age} лет.`
 
     if(age < 18){
-        ageResultString += `Вы не совершеннолетний пользователь`
+        ageResultString += ` Вы не совершеннолетний пользователь`
     }
 
     return ageResultString;
 }
 
 function displayTime(){
+    if (!lastLogin) {
+        return 'Время последнего входа неизвестно.';
+    }
+
     const hours = lastLogin.getHours();
-    let timeResultString = `Сейчас ${getTimeOfDay()}.`;
+    let timeResultString = `Сейчас ${getTimeOfDay(hours)}.`;
 
     if(hours >= 22 || hours <= 5){
         timeResultString += `Позднее время для входа`
@@ -90,7 +82,7 @@ function displayTime(){
 }
 
 function displayUserInfo(){
-    if(!isHaveError){
+    if(!hasError){
         console.log(
         `Привет, ${name}!\n` +
         `${displayAge()}\n` +
@@ -99,14 +91,6 @@ function displayUserInfo(){
         `Ваш бонус: ${bonus}\n`
         );
     }
-}
-
-function selectUserSubscription(){
-    console.log('Выерите тариф:')
-    subscriptionAcceptList.map((item, index) => {
-        console.log(index + '.' + item);
-    });
-    return prompt();
 }
 
 function displayBonus(){
@@ -121,12 +105,77 @@ function displayBonus(){
     }
 }
 
+function displaySubscriptionList(){
+    console.log('Выерите тариф:')
+    subscriptionAcceptList.forEach((item, index) => {
+        console.log((index + 1) + '.' + item);
+    });
+}
+
 function displayFirstStartMessage(){
-    name = validateName(prompt('Введите Ваше имя: '));
-    age = validateAge(Number(prompt('Введите Ваш возраст: ')));
-    subscription = subscriptionAcceptList[validateSubscription(selectUserSubscription())];
+    name = startNameInput();
+    age = startAgeInput();
+    subscription = subscriptionAcceptList[selectUserSubscription()];
     lastLogin = new Date();
     displayBonus();
+}
+
+function startNameInput(){
+    console.log('Введите Ваше имя: ');
+    const newName = prompt()
+
+    if(!validateString(newName)){
+        console.log('Ошибка проверки имени, убедитесь в корректности ввода');
+        return afterErrorCallBack(startNameInput);
+    }
+
+    return newName;
+}
+
+function startAgeInput(){
+    console.log('Введите Ваш возраст: ');
+    const newAge = prompt()
+
+    if(!validateNumber(newAge) || newAge <= 0){
+        console.log('Ошибка проверки возраста, убедитесь в корректности ввода');
+        return afterErrorCallBack(startAgeInput);
+    }
+
+    return newAge;
+}
+
+function selectUserSubscription(){
+    displaySubscriptionList();
+
+    const subscriptionId = Number(prompt());
+    if(!validateSubscription(subscriptionId)){
+        console.log('Ошибка проверки подписки, свяжитесь с тех поддержкой для решения вопроса');
+        return afterErrorCallBack(selectUserSubscription);
+    }
+
+    return subscriptionId - 1; 
+}
+
+function afterErrorCallBack(callback){
+    console.log('Выберите следующее действие:');
+    console.log('1. Повторить ввод');
+    console.log('2. Завершить работу приложения');
+
+    const actionId = Number(prompt())
+    if(validateNumber(actionId)){
+        switch(actionId){
+            case 1:
+                return callback();
+                break;
+            case 2:
+                process.exit(0);
+                break;
+            default:
+                process.exit(0);
+        }
+    }else{
+        return afterErrorCallBack(callback);
+    }
 }
 
 function appStart(){
